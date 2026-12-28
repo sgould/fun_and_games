@@ -119,6 +119,15 @@ body {
   padding:0px 4px;
 }
 
+#add_player {
+  margin:10px 0;
+}
+
+#add_player input, #add_player button {
+  font-size:16px;
+  padding:6px 8px;
+}
+
 .help {
   text-align:justify;
   font-size:small;

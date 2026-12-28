@@ -73,6 +73,7 @@ function initializeGame() {
   document.getElementById("input_up").value = config.updateInterval;
   document.getElementById("input_vb").value = config.vibrateInterval;
   document.getElementById("input_names").value = config.names.join("\n");
+  document.getElementById("new_player").value = "";
 
   initPlayerView();
   update();
@@ -94,7 +95,8 @@ function initPlayerView() {
 
     for (var i = 0; i < players.length; i++) {
       var c = table.rows[Math.floor(i / 2)].cells[i % 2];
-      c.innerHTML = "<b>" + players[i].name + "</b><br><small>(" + sec2text(0) + ") &nbsp; (" + sec2text(0) + ")</small>";
+      c.innerHTML = "<b></b><br><small></small>";
+      c.firstChild.textContent = players[i].name;
       c.style.width="160px";
       c.style.textAlign="center";
       var fcn = "function(){togglePlayer(" + i + "); return true;}";
@@ -191,6 +193,12 @@ function onGameOn() {
     config.vibrateInterval = 0;
   }
 
+  saveConfig();
+  showGame();
+  initializeGame();
+}
+
+function saveConfig() {
   try {
     if (typeof(Storage) !== "undefined") {
       localStorage.setItem("subonsuboff:config", JSON.stringify(config));
@@ -198,9 +206,22 @@ function onGameOn() {
   } catch(err) {
     // do nothing
   }
+}
 
-  showGame();
-  initializeGame();
+function addPlayer() {
+  var input = document.getElementById("new_player");
+  var name = input.value.trim();
+  if (name.length == 0) return;
+
+  // Start on the bench without resetting the clock or other players.
+  players.push({index: config.names.length, name: name, totalTime: 0, currTime: 0, active: false});
+  config.names.push(name);
+  saveConfig();
+  input.value = "";
+
+  if (sortingBy.persistent) sortPlayers(sortingBy.field);
+  initPlayerView();
+  update();
 }
 
 function toggleView() {
@@ -236,16 +257,20 @@ function clockReset() {
   update();
 }
 
+function sortPlayers(field) {
+  switch (field) {
+    case 0: players.sort(function(a, b){return a.name.localeCompare(b.name)}); break;
+    case 1: players.sort(function(a, b){return a.totalTime - b.totalTime}); break;
+    case 2: players.sort(function(a, b){return a.currTime - b.currTime}); break;
+  }
+}
+
 function sortBy(field) {
   if ((sortingBy.field == field) && (sortingBy.persistent)) {
     players.sort(function(a, b){return a.index - b.index;});
     sortingBy = {field: -1, persistent: false};
   } else {
-    switch (field) {
-      case 0: players.sort(function(a, b){return a.name.localeCompare(b.name)}); break;
-      case 1: players.sort(function(a, b){return a.totalTime - b.totalTime}); break;
-      case 2: players.sort(function(a, b){return a.currTime - b.currTime}); break;
-    }
+    sortPlayers(field);
     sortingBy.persistent = (sortingBy.field == field);
     sortingBy.field = field;
   }
@@ -271,11 +296,7 @@ function onTimer() {
   }
 
   if (sortingBy.persistent) {
-    switch (sortingBy.field) {
-      case 0: players.sort(function(a, b){return a.name.localeCompare(b.name)}); break;
-      case 1: players.sort(function(a, b){return a.totalTime - b.totalTime}); break;
-      case 2: players.sort(function(a, b){return a.currTime - b.currTime}); break;
-    }
+    sortPlayers(sortingBy.field);
     initPlayerView();
   }
 
@@ -313,8 +334,8 @@ function update() {
   if (config.gridView) {
     for (var i = 0; i < players.length; i++) {
       var c = table.rows[Math.floor(i / 2)].cells[i % 2];
-      c.innerHTML = "<b>" + players[i].name + "</b><br><small>(" +
-        sec2text(players[i].totalTime) + ") &nbsp; (" + sec2text(players[i].currTime) + ")</small>";
+      c.lastChild.textContent = "(" + sec2text(players[i].totalTime) + ") \u00a0 (" +
+        sec2text(players[i].currTime) + ")";
       if (players[i].active) {
         c.style.color = "black";
         c.style.backgroundColor = (config.highContrast ? bgColourActiveHC : bgColourActive);
@@ -358,7 +379,12 @@ function update() {
 </table>
 <small style="color:#7f7f7f;">
 [tap name on/off; tap header to re-sort]
-<br><br>
+</small>
+<form id="add_player" onsubmit="addPlayer(); return false;">
+  <input type="text" id="new_player" size="14" placeholder="Player name" aria-label="Player name" required>
+  <button type="submit" class="small_button">+ add player</button>
+</form>
+<small style="color:#7f7f7f;">
 <span class="small_button" onClick="onConfigure();">&olarr; configure</span>
 &nbsp;
 <span class="small_button" onClick="toggleView();">&sharp; grid/list</span>
@@ -443,6 +469,12 @@ the player's name to substitute on or off. You can change
 between <i>list view</i> and <i>grid view</i> by clicking the
 <b>(&sharp; grid/list)</b> button. And on bright days you may want to
 enhance contrast by clicking the <b>(&square; contrast)</b> button.
+<p>
+
+To add a late arrival without restarting the game, enter their name
+below the players and tap <b>+ add player</b>. They start on the bench
+with no time played. Tap their name when they come on. Their name is
+also saved for future games.
 <p>
 
 In <i>list view</i> you can sort the players by tapping on the
